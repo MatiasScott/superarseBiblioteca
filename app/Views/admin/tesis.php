@@ -5,6 +5,7 @@
  */
 $pageTitle    = 'Repositorio de Tesis';
 $activeModule = 'tesis';
+$tesisJsVersion = @filemtime(dirname(__DIR__, 3) . '/public/js/admin/tesis.js') ?: time();
 include __DIR__ . '/../layouts/admin_header.php';
 ?>
 
@@ -146,6 +147,6 @@ include __DIR__ . '/../layouts/admin_header.php';
     </div>
 </div>
 
-<script src="<?= BASE_URL ?>/js/admin/tesis.js?v=20260414b"></script>
+<script src="<?= BASE_URL ?>/js/admin/tesis.js?v=<?= $tesisJsVersion ?>"></script>
 
 <?php include __DIR__ . '/../layouts/admin_footer.php'; ?>

@@ -9,6 +9,7 @@ function validarCamposTesis(data) {
   if (!data.titulo || data.titulo.trim() === "") errores.push("Título");
   if (!data.autor || data.autor.trim() === "") errores.push("Autor");
   if (!data.categoria_id || data.categoria_id == "") errores.push("Categoría");
+  if (!data.anio || String(data.anio).trim() === "") errores.push("Año");
   return errores;
 }
 
@@ -296,7 +297,21 @@ function onSaveTesis() {
       method: "POST",
       body: formData
     })
-    .then(r => r.json())
+    .then(async r => {
+      const rawText = await r.text();
+
+      try {
+        return JSON.parse(rawText);
+      } catch {
+        const detail = rawText
+          .replace(/<[^>]*>/g, " ")
+          .replace(/\s+/g, " ")
+          .trim()
+          .slice(0, 240);
+
+        throw new Error(detail || `Respuesta no valida del servidor (HTTP ${r.status})`);
+      }
+    })
     .then(resp => {
       if (resp.success) {
         Swal.fire("OK", "Guardado correctamente", "success")
@@ -304,8 +319,11 @@ function onSaveTesis() {
         closeModalTesis();
         loadTesis();
       } else {
-        Swal.fire("Error", "No se pudo guardar", "error");
+        Swal.fire("Error", resp.message || "No se pudo guardar", "error");
       }
+    })
+    .catch(err => {
+      Swal.fire("Error", err.message || "La respuesta del servidor no fue valida al guardar la tesis", "error");
     });
   });
 }

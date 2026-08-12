@@ -20,7 +20,7 @@ class UploadHelper
         }
 
         if ($error !== UPLOAD_ERR_OK) {
-            return ['success' => false, 'message' => 'No se pudo subir la imagen.'];
+            return ['success' => false, 'message' => self::describeUploadError($error, 'imagen')];
         }
 
         $tmpPath = $file['tmp_name'] ?? '';
@@ -93,7 +93,7 @@ class UploadHelper
         }
 
         if ($error !== UPLOAD_ERR_OK) {
-            return ['success' => false, 'message' => 'No se pudo subir el archivo PDF.'];
+            return ['success' => false, 'message' => self::describeUploadError($error, 'PDF')];
         }
 
         $tmpPath = $file['tmp_name'] ?? '';
@@ -237,6 +237,32 @@ class UploadHelper
         }
 
         return '';
+    }
+
+    private static function describeUploadError(int $error, string $fileType): string
+    {
+        switch ($error) {
+            case UPLOAD_ERR_INI_SIZE:
+            case UPLOAD_ERR_FORM_SIZE:
+                $uploadMax = ini_get('upload_max_filesize') ?: 'desconocido';
+                $postMax = ini_get('post_max_size') ?: 'desconocido';
+                return "No se pudo subir el {$fileType} porque excede el limite del servidor. upload_max_filesize={$uploadMax}, post_max_size={$postMax}.";
+
+            case UPLOAD_ERR_PARTIAL:
+                return "No se pudo subir el {$fileType} porque la carga se completo solo parcialmente.";
+
+            case UPLOAD_ERR_NO_TMP_DIR:
+                return "No se pudo subir el {$fileType} porque el servidor no tiene carpeta temporal configurada.";
+
+            case UPLOAD_ERR_CANT_WRITE:
+                return "No se pudo subir el {$fileType} porque el servidor no pudo escribir el archivo en disco.";
+
+            case UPLOAD_ERR_EXTENSION:
+                return "No se pudo subir el {$fileType} porque una extension de PHP detuvo la carga.";
+
+            default:
+                return "No se pudo subir el {$fileType}. Codigo de error de carga: {$error}.";
+        }
     }
 
     private static function removePreviousLocalUpload(?string $currentPath, string $folder): void

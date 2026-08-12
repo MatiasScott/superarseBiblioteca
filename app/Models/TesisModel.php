@@ -3,6 +3,7 @@ require_once 'Database.php';
 
 class TesisModel {
     private $conn;
+    private $lastError = null;
 
     public function __construct() {
         $this->conn = (new Database())->getConnection();
@@ -52,24 +53,32 @@ class TesisModel {
        INSERTAR NUEVA TESIS
     =============================== */
     public function insert($data) {
-        $sql = "INSERT INTO items_biblioteca 
-                (tipo_id, categoria_id, codigo, titulo, autor, tutor, universidad, anio, descripcion, portada, link_archivo) 
-                VALUES (2, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        $this->lastError = null;
 
-        $stmt = $this->conn->prepare($sql);
+        try {
+            $sql = "INSERT INTO items_biblioteca 
+                    (tipo_id, categoria_id, codigo, titulo, autor, tutor, universidad, anio, descripcion, portada, link_archivo) 
+                    VALUES (2, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
-        return $stmt->execute([
-            $data['categoria_id'],
-            $data['codigo'],
-            $data['titulo'],
-            $data['autor'],
-            $data['tutor'],
-            $data['universidad'],
-            $data['anio'],
-            $data['descripcion'],
-            $data['portada'],
-            $data['link_archivo']
-        ]);
+            $stmt = $this->conn->prepare($sql);
+
+            return $stmt->execute([
+                $data['categoria_id'],
+                $data['codigo'],
+                $data['titulo'],
+                $data['autor'],
+                $data['tutor'],
+                $data['universidad'],
+                $data['anio'],
+                $data['descripcion'],
+                $data['portada'],
+                $data['link_archivo']
+            ]);
+        } catch (PDOException $e) {
+            error_log("Error al insertar tesis: " . $e->getMessage());
+            $this->lastError = $this->buildUserInsertError($e, $data['codigo'] ?? null);
+            return false;
+        }
     }
 
     /* ===============================
@@ -220,24 +229,95 @@ public function generarCodigo($anio, $autor, $categoria_id)
     // 3️⃣ Abreviatura de la carrera (Sistemas → SIS)
     $abreviaturaCarrera = strtoupper(substr(preg_replace('/\s+/', '', $categoria), 0, 3));
 
-    // 4️⃣ Contar tesis del mismo año y carrera
+    $prefix = "{$anio}-{$abreviaturaCarrera}-{$inicialesAutor}-";
+
+    // 4️⃣ Buscar el siguiente consecutivo libre para este prefijo.
+    // Incluye registros eliminados logicamente para no reutilizar codigos con clave unica.
     $sql = "
-        SELECT COUNT(*) 
+        SELECT codigo
         FROM items_biblioteca
         WHERE tipo_id = 2
-          AND anio = ?
-          AND categoria_id = ?
-          AND deleted_at IS NULL
+          AND codigo LIKE ?
     ";
     $stmt = $this->conn->prepare($sql);
-    $stmt->execute([$anio, $categoria_id]);
+    $stmt->execute([$prefix . '%']);
 
-    $consecutivo = (int)$stmt->fetchColumn() + 1;
-    $consecutivo = str_pad($consecutivo, 3, '0', STR_PAD_LEFT);
+    $maxConsecutivo = 0;
+    foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $codigoExistente) {
+        if (strpos($codigoExistente, $prefix) !== 0) {
+            continue;
+        }
+
+        $sufijo = substr($codigoExistente, strlen($prefix));
+        if (ctype_digit($sufijo)) {
+            $maxConsecutivo = max($maxConsecutivo, (int) $sufijo);
+        }
+    }
+
+    $consecutivo = str_pad((string) ($maxConsecutivo + 1), 3, '0', STR_PAD_LEFT);
 
     // 5️⃣ Código final
-    return "{$anio}-{$abreviaturaCarrera}-{$inicialesAutor}-{$consecutivo}";
+    return $prefix . $consecutivo;
 }
+
+    public function getLastError(): ?string
+    {
+        return $this->lastError;
+    }
+
+    private function buildUserInsertError(PDOException $e, ?string $codigo): string
+    {
+        $sqlState = (string) $e->getCode();
+        $message = trim($e->getMessage());
+
+        if ($sqlState === '23000' && stripos($message, 'items_biblioteca.codigo') !== false) {
+            return $codigo
+                ? "No se pudo guardar la tesis porque el codigo generado ya existe: {$codigo}."
+                : 'No se pudo guardar la tesis porque el codigo generado ya existe.';
+        }
+
+        if ($sqlState === '23000' && preg_match('/Duplicate entry\s+\'([^\']+)\'/i', $message, $matches)) {
+            return 'No se pudo guardar la tesis porque ya existe un valor duplicado en la base de datos: ' . $matches[1] . '.';
+        }
+
+        if (stripos($message, 'categoria_id') !== false) {
+            return 'La categoria seleccionada no es valida.';
+        }
+
+        if (stripos($message, 'anio') !== false) {
+            return 'El anio de la tesis no es valido.';
+        }
+
+        if (stripos($message, 'link_archivo') !== false) {
+            return 'El archivo PDF no pudo registrarse correctamente en la base de datos.';
+        }
+
+        if (stripos($message, 'portada') !== false) {
+            return 'La portada no pudo registrarse correctamente en la base de datos.';
+        }
+
+        if (stripos($message, 'Data too long for column') !== false && preg_match('/Data too long for column\s+\'([^\']+)\'/i', $message, $matches)) {
+            return 'Uno de los campos excede el tamano permitido en base de datos: ' . $matches[1] . '.';
+        }
+
+        if (stripos($message, 'Incorrect integer value') !== false && preg_match('/for column\s+\'([^\']+)\'/i', $message, $matches)) {
+            return 'El valor enviado para ' . $matches[1] . ' no es valido.';
+        }
+
+        if (stripos($message, 'cannot be null') !== false && preg_match('/Column\s+\'([^\']+)\'/i', $message, $matches)) {
+            return 'Falta un valor obligatorio en base de datos: ' . $matches[1] . '.';
+        }
+
+        $safeMessage = preg_replace('/SQLSTATE\[[^\]]+\]:\s*/i', '', $message);
+        $safeMessage = preg_replace('/\s+/', ' ', (string) $safeMessage);
+        $safeMessage = trim($safeMessage);
+
+        if ($safeMessage !== '') {
+            return 'Ocurrio un error al guardar la tesis: ' . $safeMessage;
+        }
+
+        return 'Ocurrio un error al guardar la tesis.';
+    }
 
     /* ===============================
        OBTENER ÚLTIMO ID INSERTADO

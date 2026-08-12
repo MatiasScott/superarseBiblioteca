@@ -76,6 +76,19 @@ class TesisController {
         exit;
     }
 
+        $data['titulo'] = trim((string) ($data['titulo'] ?? ''));
+        $data['autor'] = trim((string) ($data['autor'] ?? ''));
+        $data['tutor'] = trim((string) ($data['tutor'] ?? ''));
+        $data['universidad'] = trim((string) ($data['universidad'] ?? ''));
+        $data['descripcion'] = trim((string) ($data['descripcion'] ?? ''));
+        $data['categoria_id'] = (int) ($data['categoria_id'] ?? 0);
+        $data['anio'] = (int) ($data['anio'] ?? 0);
+
+        if ($data['titulo'] === '' || $data['autor'] === '' || $data['categoria_id'] <= 0 || $data['anio'] <= 0) {
+            echo json_encode(["success" => false, "message" => "Complete titulo, autor, categoria y anio con valores validos"]);
+            exit;
+        }
+
         $noImagen = !isset($_FILES['portada_file']) || (int)($_FILES['portada_file']['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE;
         if ($noImagen) {
             echo json_encode(["success" => false, "message" => "La portada es obligatoria al crear la tesis"]);
@@ -104,36 +117,57 @@ class TesisController {
     }
 
     // 🔥 GENERAR CÓDIGO AUTOMÁTICO
-    $data['codigo'] = $this->model->generarCodigo(
-        $data['anio'],
-        $data['autor'],
-        $data['categoria_id']
-    );
+    try {
+        $data['codigo'] = $this->model->generarCodigo(
+            $data['anio'],
+            $data['autor'],
+            $data['categoria_id']
+        );
+    } catch (Exception $e) {
+        echo json_encode(["success" => false, "message" => $e->getMessage()]);
+        exit;
+    }
 
     // INSERTAR
     $ok = $this->model->insert($data);
 
+    if (!$ok) {
+        echo json_encode([
+            "success" => false,
+            "message" => $this->model->getLastError() ?? "No se pudo guardar la tesis"
+        ]);
+        exit;
+    }
+
     if ($ok) {
         $nuevoId = $this->model->getUltimoID();
 
-        // HISTORIAL
-        $this->historialModel->registrar(
-            $nuevoId,
-            $_SESSION['usuario_id'] ?? null,
-            "CREACION",
-            "Se creó la tesis: " . $data['titulo']
-        );
+        try {
+            // HISTORIAL
+            $this->historialModel->registrar(
+                $nuevoId,
+                $_SESSION['usuario_id'] ?? null,
+                "CREACION",
+                "Se creó la tesis: " . $data['titulo']
+            );
+        } catch (Throwable $e) {
+            error_log("Error al registrar historial de tesis: " . $e->getMessage());
+        }
 
-        // AUDITORÍA
-        AuditoriaHelper::registrar(
-            $_SESSION['usuario_id'] ?? null,
-            "items_biblioteca",
-            "INSERT",
-            $nuevoId,
-            null,
-            $data,
-            "Creación de tesis"
-        );
+        try {
+            // AUDITORÍA
+            AuditoriaHelper::registrar(
+                $_SESSION['usuario_id'] ?? null,
+                "items_biblioteca",
+                "INSERT",
+                $nuevoId,
+                null,
+                $data,
+                "Creación de tesis"
+            );
+        } catch (Throwable $e) {
+            error_log("Error al registrar auditoria de tesis: " . $e->getMessage());
+        }
     }
 
     echo json_encode(["success" => $ok, "codigo" => $data['codigo']]);
