@@ -1,0 +1,20 @@
+services:
+  superar1_biblioteca:
+    build: .
+
+    container_name: superar1_biblioteca
+
+    restart: unless-stopped
+
+    ports:
+      - "8088:80"
+
+    env_file:
+      - .env
+
+    networks:
+      - moodle_net
+
+networks:
+  moodle_net:
+    external: true
