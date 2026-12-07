@@ -17,17 +17,50 @@ class RequestSecurityHelper
         }
 
         $sourceParts = parse_url($source);
-        $requestScheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+        $requestScheme = self::getRequestScheme();
         $requestHost = $_SERVER['HTTP_HOST'] ?? '';
         $requestParts = parse_url($requestScheme . '://' . $requestHost);
 
-        $sameHost = ($sourceParts['host'] ?? null) === ($requestParts['host'] ?? null);
-        $sameScheme = ($sourceParts['scheme'] ?? null) === ($requestParts['scheme'] ?? null);
-        $samePort = ($sourceParts['port'] ?? null) === ($requestParts['port'] ?? null);
+        if (!is_array($sourceParts) || !is_array($requestParts)) {
+            self::reject('Origen no permitido');
+        }
+
+        $sourceScheme = strtolower($sourceParts['scheme'] ?? '');
+        $requestPartsScheme = strtolower($requestParts['scheme'] ?? '');
+        $sourceHost = strtolower($sourceParts['host'] ?? '');
+        $requestParsedHost = strtolower($requestParts['host'] ?? '');
+        $sameHost = $sourceHost !== '' && $sourceHost === $requestParsedHost;
+        $sameScheme = $sourceScheme === $requestPartsScheme;
+        $samePort = self::getPort($sourceParts) === self::getPort($requestParts);
 
         if (!$sameHost || !$sameScheme || !$samePort) {
             self::reject('Origen no permitido');
         }
+    }
+
+    private static function getRequestScheme(): string
+    {
+        $forwardedProto = $_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '';
+        if (is_string($forwardedProto)) {
+            $forwardedProto = strtolower(trim(explode(',', $forwardedProto, 2)[0]));
+            if (in_array($forwardedProto, ['http', 'https'], true)) {
+                return $forwardedProto;
+            }
+        }
+
+        return (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+    }
+
+    private static function getPort(array $urlParts): ?int
+    {
+        if (isset($urlParts['port'])) {
+            return $urlParts['port'];
+        }
+
+        $defaultPorts = ['http' => 80, 'https' => 443];
+        $scheme = strtolower($urlParts['scheme'] ?? '');
+
+        return $defaultPorts[$scheme] ?? null;
     }
 
     private static function reject(string $message): void

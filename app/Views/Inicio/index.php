@@ -50,7 +50,7 @@
 
     <!-- SUBTÍTULO -->
     <p class="text-xs sm:text-sm text-gray-200 mt-1">
-        Libros • Tesis • Publicaciones
+        Libros • Tesis • Publicaciones • Reserva de Biblioteca
     </p>
 
 </div>
@@ -106,7 +106,7 @@
             <a href="<?= BASE_URL ?>/reserva"
                class="bg-white/80 backdrop-blur-lg rounded-2xl p-6 shadow-xl border border-white/30 hover:scale-105 transition-all">
                 <h2 class="text-xl font-bold text-superarse-rosa mb-2">📅 Reserva Biblioteca</h2>
-                <p class="text-gray-600 text-sm">Reserva un espacio en la biblioteca</p>
+                <p class="text-gray-600 text-sm">Reserva un espacio en la biblioteca.</p>
             </a>
         </div>
 
