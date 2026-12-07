@@ -16,6 +16,7 @@ let rolesData = [];
 let buscadorUsuariosInicializado = false;
 let usuariosCargando = false;
 let rolesCargando = false;
+let telefonoOriginal = '';
 const USUARIOS_PAGE_SIZE = 30;
 let usuariosFiltered = [];
 let usuariosCurrentPage = 1;
@@ -29,6 +30,7 @@ function abrirFormularioUsuario() {
     document.getElementById('tituloModal').innerText = 'Nuevo Usuario';
     document.getElementById('cedula').readOnly = false;
     document.getElementById('campoEstado').classList.add('hidden');
+    telefonoOriginal = '';
     document.getElementById('modalUsuario').classList.remove('hidden');
 }
 
@@ -217,6 +219,7 @@ function editarUsuario(id) {
     document.getElementById('email').value = usuario.email;
     document.getElementById('rol').value = usuario.rol_id;
     document.getElementById('telefono').value = usuario.telefono || '';
+    telefonoOriginal = String(usuario.telefono || '');
     document.getElementById('direccion').value = usuario.direccion || '';
     document.getElementById('carrera').value = usuario.carrera || '';
     document.getElementById('curso').value = usuario.curso || '';
@@ -268,6 +271,7 @@ function guardarUsuario(event) {
     event.preventDefault();
 
     const usuarioId = document.getElementById('usuarioId').value.trim();
+    const telefono = document.getElementById('telefono').value.trim();
     const endpoint = usuarioId
         ? BASE_URL + '/admin/usuarios/update'
         : BASE_URL + '/admin/usuarios/create';
@@ -278,7 +282,7 @@ function guardarUsuario(event) {
         cedula: cedula.value,
         email: email.value,
         rol_id: rol.value,
-        telefono: telefono.value,
+        telefono,
         direccion: direccion.value,
         carrera: carrera.value,
         curso: curso.value
@@ -297,7 +301,7 @@ function guardarUsuario(event) {
         return;
     }
 
-    if (data.telefono && data.telefono.length !== 10) {
+    if (data.telefono && data.telefono.length !== 10 && data.telefono !== telefonoOriginal) {
         Swal.fire('Teléfono inválido', 'Debe tener 10 dígitos', 'warning');
         return;
     }

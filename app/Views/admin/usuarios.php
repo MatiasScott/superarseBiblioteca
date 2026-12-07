@@ -157,6 +157,6 @@ function togglePassword() {
 }
 </script>
 
-<script src="<?= BASE_URL ?>/js/admin/usuarios.js?v=20260414a" defer></script>
+<script src="<?= BASE_URL ?>/js/admin/usuarios.js?v=20261207a" defer></script>
 
 <?php include __DIR__ . '/../layouts/admin_footer.php'; ?>

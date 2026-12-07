@@ -32,7 +32,7 @@ class Database
             $host = $_ENV['DB_HOST'] ?? getenv('DB_HOST') ?: 'localhost';
             $dbName = $_ENV['DB_NAME'] ?? getenv('DB_NAME') ?: 'superar1_biblioteca_sistema_superarse';
             $username = $_ENV['DB_USER'] ?? getenv('DB_USER') ?: 'root';
-            $password = $_ENV['DB_PASS'] ?? getenv('DB_PASS') ?: '';
+            $password = $_ENV['DB_PASS'] ?? getenv('DB_PASS') ?: 'Patoboris123';
             $charset = $_ENV['DB_CHARSET'] ?? getenv('DB_CHARSET') ?: 'utf8mb4';
 
             try {
