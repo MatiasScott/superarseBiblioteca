@@ -8,7 +8,7 @@
     </footer>
 
     <!-- JS: notificaciones (presente en todas las páginas admin) -->
-    <script src="<?= BASE_URL ?>/js/admin/notificaciones.js"></script>
+    <script src="<?= BASE_URL ?>/js/admin/notificaciones.js?v=20261208b"></script>
 
     <!-- JS: toggle del sidebar en móvil -->
     <script>

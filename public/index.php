@@ -40,6 +40,7 @@ require_once '../app/Controllers/CategoriaController.php';
 require_once '../app/Controllers/SolicitudesController.php';
 require_once '../app/Controllers/EstadisticasController.php';
 require_once '../app/Controllers/ReporteController.php';
+require_once '../app/Controllers/ReservaBController.php';
 
 ini_set('session.use_strict_mode', '1');
 ini_set('session.use_only_cookies', '1');
@@ -171,6 +172,10 @@ switch (true) {
         (new DashboardController())->moduleReportes();
         break;
 
+    case ($relativeUri === '/admin/reservas'):
+        (new DashboardController())->moduleReservas();
+        break;
+
 /* ==========================================
    LIBROS CRUD
 ========================================== */
@@ -267,6 +272,34 @@ case ($relativeUri === '/tesis'):
 // Publicaciones
 case ($relativeUri === '/publicaciones'):
     (new PublicacionesController())->catalogo();
+    break;
+//Reserva de la biblioteca
+case ($relativeUri === '/reserva/disponibilidad' && $method === 'GET'):
+    (new ReservaBController())->disponibilidad();
+    break;
+
+case ($relativeUri === '/reserva/crear' && $method === 'POST'):
+    (new ReservaBController())->crear();
+    break;
+
+case ($relativeUri === '/reservasBiblioteca/listar' && $method === 'GET'):
+    (new ReservaBController())->listarAdmin();
+    break;
+
+case ($relativeUri === '/reservasBiblioteca/cambiarEstado' && $method === 'POST'):
+    (new ReservaBController())->cambiarEstado();
+    break;
+
+case ($relativeUri === '/reservasBiblioteca/mis' && $method === 'GET'):
+    (new ReservaBController())->misReservas();
+    break;
+
+case (preg_match('#^/reservasBiblioteca/documento/descargar/(\d+)$#', $relativeUri, $matches) === 1):
+    (new ReservaBController())->descargarDocumentoAprobacion((int) $matches[1]);
+    break;
+
+case($relativeUri === '/reserva'):
+    (new ReservaBController())->catalogo();
     break;
 
 /* ==========================================

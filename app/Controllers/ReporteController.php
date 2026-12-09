@@ -191,6 +191,27 @@ class ReporteController
                     'headers' => ['Código', 'Título', 'Autor', 'Revista', 'Categoría', 'Año', 'Visitas'],
                     'rows' => $this->rowsFromAssoc($this->reporteModel->getPublicacionesTodas(), ['codigo', 'titulo', 'autor', 'revista', 'categoria', 'anio', 'visitas']),
                 ];
+
+            case 'reservas_biblioteca':
+                $estado = strtoupper(trim((string) ($filters['estado'] ?? '')));
+                if (!in_array($estado, ['TODAS', 'PENDIENTE', 'APROBADA', 'RECHAZADA'], true)) {
+                    $this->renderTextError('Debe seleccionar un estado válido para las reservas');
+                }
+
+                $estadoFiltro = $estado === 'TODAS' ? '' : $estado;
+                $estadoNombre = $estado === 'TODAS'
+                    ? 'Todos los estados'
+                    : ucfirst(strtolower($estado));
+
+                return [
+                    'title' => 'Reporte de Reservas de Biblioteca - ' . $estadoNombre,
+                    'filename' => 'reporte_reservas_biblioteca_' . strtolower($estado),
+                    'headers' => ['ID', 'Estudiante', 'Cédula', 'Correo', 'Sede', 'Fecha', 'Hora', 'Estado', 'Fecha Solicitud', 'Fecha Respuesta'],
+                    'rows' => $this->rowsFromAssoc(
+                        $this->reporteModel->getReservasBiblioteca($estadoFiltro),
+                        ['id', 'estudiante', 'cedula', 'email', 'sede', 'fecha', 'hora', 'estado', 'fecha_solicitud', 'fecha_respuesta']
+                    ),
+                ];
         }
 
         return null;

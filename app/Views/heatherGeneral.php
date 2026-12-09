@@ -22,7 +22,7 @@
             <a href="<?= BASE_URL ?>/tesis" class="hover:underline">Tesis</a>
             <a href="<?= BASE_URL ?>/publicaciones" class="hover:underline underline-offset-4"> Publicaciones </a>
             <a href="<?= BASE_URL ?>/reserva" class="hover:underline">Reservas</a>
-            <a href="https://elibro.net/es/lc/superarse/login_usuario/" target="_blank" class="font-bold text-base hover:scale-105 transition"> <span class="text-gray-300">e</span><span class="text-[#C4161C]">Libro</span></a>
+           
         </div>
 
         <!-- DERECHA: Usuario + Logout -->

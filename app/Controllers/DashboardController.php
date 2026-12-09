@@ -72,6 +72,7 @@ class DashboardController
     public function moduleEstadisticas():  void { $this->moduleView('estadisticas'); }
     public function moduleMasVistos():     void { $this->moduleView('mas_vistos'); }
     public function moduleReportes():      void { $this->moduleView('reportes'); }
+    public function moduleReservas():     void { $this->moduleView('reservas_biblioteca'); }
 
     /* -------------------------------------------------------
        Módulos student individuales

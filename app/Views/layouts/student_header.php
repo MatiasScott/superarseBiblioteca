@@ -11,6 +11,7 @@ $studentModules = [
     'libros'    => ['icon' => '📚', 'label' => 'Libros',        'url' => BASE_URL . '/student/libros'],
     'tesis'     => ['icon' => '🎓', 'label' => 'Tesis',         'url' => BASE_URL . '/student/tesis'],
     'publicaciones' => ['icon' => '📂', 'label' => 'Publicaciones', 'url' => BASE_URL . '/student/publicaciones'],
+    'reservas' => ['icon' => '📅', 'label' => 'Reservas', 'url' => BASE_URL . '/reserva'],
 ];
 ?>
 <!DOCTYPE html>
@@ -52,6 +53,7 @@ $studentModules = [
 
     <script>
         const BASE_URL = "<?= rtrim(BASE_URL, '/') ?>";
+        const STUDENT_USER_ID = <?= json_encode((int) ($_SESSION['usuario_id'] ?? 0), JSON_UNESCAPED_UNICODE) ?>;
     </script>
 </head>
 
@@ -98,9 +100,26 @@ $studentModules = [
                 <button onclick="toggleStudentSidebar()" class="lg:hidden text-white text-xl focus:outline-none" aria-label="Abrir menú">☰</button>
                 <h1 class="font-bold text-base sm:text-lg"><?= htmlspecialchars($pageTitle ?? 'Estudiante') ?></h1>
             </div>
-            <a href="https://elibro.net/es/lc/superarse/login_usuario/" target="_blank" class="text-xs sm:text-sm font-semibold hover:underline shrink-0">
-                eLibro
-            </a>
+
+            <div class="relative">
+                <button id="btnNotificacionesReserva"
+                        type="button"
+                        class="relative text-2xl focus:outline-none hover:scale-110 transition"
+                        aria-label="Notificaciones de reservas"
+                        aria-expanded="false">
+                    🔔
+                    <span id="badgeNotificacionesReserva"
+                          class="hidden absolute -top-2 -right-2 rounded-full bg-red-600 px-1.5 py-0.5 text-xs font-bold text-white">0</span>
+                </button>
+
+                <div id="panelNotificacionesReserva"
+                     class="hidden absolute right-0 mt-3 w-[92vw] max-w-sm rounded-xl border border-gray-200 bg-white text-gray-800 shadow-lg z-[120]">
+                    <div class="rounded-t-xl bg-gray-100 px-4 py-3 font-semibold">Notificaciones de reservas</div>
+                    <ul id="listaNotificacionesReserva" class="divide-y max-h-72 overflow-y-auto">
+                        <li class="px-4 py-4 text-center text-sm text-gray-500">Cargando...</li>
+                    </ul>
+                </div>
+            </div>
         </header>
 
         <main class="flex-1 overflow-y-auto p-3 sm:p-6">

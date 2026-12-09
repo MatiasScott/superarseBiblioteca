@@ -211,4 +211,32 @@ class ReporteModel
 
         return $this->conn->query($sql)->fetchAll(PDO::FETCH_ASSOC);
     }
+
+    public function getReservasBiblioteca(string $estado = ''): array
+    {
+        $sql = "SELECT rb.id,
+                       CONCAT(u.nombre, ' ', u.apellido) AS estudiante,
+                       u.cedula,
+                       u.email,
+                       rb.sede,
+                       DATE_FORMAT(rb.fecha, '%Y-%m-%d') AS fecha,
+                       DATE_FORMAT(rb.hora, '%H:%i') AS hora,
+                       rb.estado,
+                       DATE_FORMAT(rb.created_at, '%Y-%m-%d %H:%i') AS fecha_solicitud,
+                       DATE_FORMAT(rb.fecha_respuesta, '%Y-%m-%d %H:%i') AS fecha_respuesta
+                FROM reservas_biblioteca rb
+                INNER JOIN usuarios u ON u.id = rb.usuario_id";
+        $params = [];
+
+        if ($estado !== '') {
+            $sql .= ' WHERE rb.estado = :estado';
+            $params[':estado'] = $estado;
+        }
+
+        $sql .= ' ORDER BY rb.fecha DESC, rb.hora DESC, rb.id DESC';
+        $stmt = $this->conn->prepare($sql);
+        $stmt->execute($params);
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
 }

@@ -91,7 +91,7 @@ window.solicitarPrestamo = function (id) {
     if (!usuarioLogueado) {
         mostrarAlerta(
             "Inicia sesión",
-            "Debes iniciar sesión para solicitar un préstamo. Si no tienes credenciales comunícate con nathaly.ortiz@superarse.edu.ec",
+            "Debes iniciar sesión para solicitar un préstamo. Si no tienes credenciales comunícate con jennifer.betancourt@superarse.edu.ec",
             () => window.location.href = `${APP_BASE_URL}/login`
         );
         return;

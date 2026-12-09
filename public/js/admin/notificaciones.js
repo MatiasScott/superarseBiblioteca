@@ -10,6 +10,16 @@ let pendientesPrevios = 0;
 let intervaloActualizacion = null;
 let sesionExpirada = false;
 
+function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, character => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[character]);
+}
+
 /* =============================
    MANEJO DE SESIÓN EXPIRADA
 ============================= */
@@ -51,44 +61,55 @@ function fetchSeguro(url) {
 ============================= */
 function cargarPanelSolicitudes() {
     if (sesionExpirada || !lista) return;
+    Promise.all([
+        fetchSeguro(`${BASE_URL}/solicitudes/pendientes`),
+        fetchSeguro(`${BASE_URL}/reservasBiblioteca/listar?estado=PENDIENTE`)
+    ]).then(([prestamos, reservas]) => {
+        if (!prestamos.success || !reservas.success) return;
 
-    fetchSeguro(`${BASE_URL}/solicitudes/pendientes`)
-        .then(res => {
-            if (!res.success) return;
+        const solicitudesPrestamo = prestamos.data ?? [];
+        const solicitudesReserva = reservas.data ?? [];
+        const total = solicitudesPrestamo.length + solicitudesReserva.length;
 
-            const data = res.data ?? [];
-            const count = res.count ?? 0;
+        if (badge) {
+            badge.textContent = total;
+            badge.classList.toggle("hidden", total === 0);
+        }
 
-            if (badge) {
-                badge.textContent = count;
-                badge.classList.toggle("hidden", count === 0);
-            }
+        lista.innerHTML = "";
+        if (!total) {
+            lista.innerHTML = `
+                <li class="px-4 py-4 text-sm text-center text-gray-500">
+                    No hay solicitudes pendientes
+                </li>`;
+            return;
+        }
 
-            lista.innerHTML = "";
+        const itemsPrestamo = solicitudesPrestamo.map(s => `
+            <li class="px-4 py-3 hover:bg-gray-50 text-sm cursor-pointer border-b"
+                onclick="irASolicitudes()">
+                <div class="font-semibold text-gray-800">
+                    📘 Préstamo · ${escapeHtml(s.usuario_nombre)} ${escapeHtml(s.usuario_apellido)}
+                </div>
+                <div class="text-xs text-gray-600 mt-1">${escapeHtml(s.libro_titulo)}</div>
+                <div class="text-xs text-gray-500 mt-1">🕒 ${escapeHtml(s.fecha_solicitud ?? "Hace poco")}</div>
+            </li>`);
 
-            if (data.length === 0) {
-                lista.innerHTML = `
-                    <li class="px-4 py-4 text-sm text-center text-gray-500">
-                        No hay solicitudes pendientes
-                    </li>`;
-                return;
-            }
+        const itemsReserva = solicitudesReserva.map(r => `
+            <li class="px-4 py-3 hover:bg-gray-50 text-sm cursor-pointer border-b"
+                onclick="irAReservas()">
+                <div class="font-semibold text-gray-800">
+                    📅 Reserva · ${escapeHtml(r.estudiante)}
+                </div>
+                <div class="text-xs text-gray-600 mt-1">
+                    ${r.sede === "MATRIZ" ? "Biblioteca Matriz" : "Biblioteca Alpallana"} ·
+                    ${escapeHtml(r.fecha)} · ${escapeHtml(r.hora)}
+                </div>
+                <div class="text-xs text-gray-500 mt-1">🕒 ${escapeHtml(r.fecha_solicitud ?? "Hace poco")}</div>
+            </li>`);
 
-            lista.innerHTML = data.map(s => `
-                <li class="px-4 py-3 hover:bg-gray-50 text-sm cursor-pointer border-b"
-                    onclick="irASolicitudes()">
-                    <div class="font-semibold text-gray-800">
-                        👤 ${s.usuario_nombre} ${s.usuario_apellido}
-                    </div>
-                    <div class="text-xs text-gray-600 mt-1">
-                        📘 ${s.libro_titulo}
-                    </div>
-                    <div class="text-xs text-gray-500 mt-1">
-                        🕒 ${s.fecha_solicitud ?? "Hace poco"}
-                    </div>
-                </li>`).join('');
-        })
-        .catch(() => {});
+        lista.innerHTML = [...itemsReserva, ...itemsPrestamo].join("");
+    }).catch(() => {});
 }
 
 /* =============================
@@ -96,34 +117,36 @@ function cargarPanelSolicitudes() {
 ============================= */
 function actualizarNotificacionesEnTiempoReal() {
     if (sesionExpirada) return;
+    Promise.all([
+        fetchSeguro(`${BASE_URL}/solicitudes/pendientes`),
+        fetchSeguro(`${BASE_URL}/reservasBiblioteca/listar?estado=PENDIENTE`)
+    ]).then(([prestamos, reservas]) => {
+        if (!prestamos.success || !reservas.success) return;
 
-    fetchSeguro(`${BASE_URL}/solicitudes/pendientes`)
-        .then(res => {
-            if (!res.success) return;
+        const solicitudesPrestamo = prestamos.data ?? [];
+        const solicitudesReserva = reservas.data ?? [];
+        const total = solicitudesPrestamo.length + solicitudesReserva.length;
 
-            const total = res.count ?? 0;
+        if (total > pendientesPrevios && pendientesPrevios !== 0) {
+            Swal.fire({
+                icon: "info",
+                title: "🔔 Nueva solicitud",
+                text: "Revisa la campana para ver las solicitudes pendientes",
+                confirmButtonText: "Entendido"
+            });
+        }
 
-            if (total > pendientesPrevios && pendientesPrevios !== 0) {
-                Swal.fire({
-                    icon: "info",
-                    title: "🔔 Nueva solicitud",
-                    text: "Revisa la campana para ver el detalle",
-                    confirmButtonText: "Entendido"
-                });
-            }
+        pendientesPrevios = total;
 
-            pendientesPrevios = total;
+        if (badge) {
+            badge.textContent = total;
+            badge.classList.toggle("hidden", total === 0);
+        }
 
-            if (badge) {
-                badge.textContent = total;
-                badge.classList.toggle("hidden", total === 0);
-            }
-
-            if (panel && !panel.classList.contains("hidden")) {
-                cargarPanelSolicitudes();
-            }
-        })
-        .catch(() => {});
+        if (panel && !panel.classList.contains("hidden")) {
+            cargarPanelSolicitudes();
+        }
+    }).catch(() => {});
 }
 
 /* =============================
@@ -153,6 +176,11 @@ function irASolicitudes() {
     }
 
     window.location.href = `${BASE_URL}/admin/prestamos`;
+    if (panel) panel.classList.add("hidden");
+}
+
+function irAReservas() {
+    window.location.href = `${BASE_URL}/admin/reservas`;
     if (panel) panel.classList.add("hidden");
 }
 

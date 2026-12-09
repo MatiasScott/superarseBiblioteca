@@ -95,6 +95,24 @@ include __DIR__ . '/../layouts/admin_header.php';
         </section>
 
         <section class="border rounded-xl p-4">
+            <h4 class="font-bold text-[#1b4785] mb-3">📅 Reportes de Reservas de Biblioteca</h4>
+            <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+                <span class="text-sm font-semibold w-56">Reservas por estado</span>
+                <select id="reservasEstado" class="input text-sm w-full sm:w-56">
+                    <option value="">Seleccione estado</option>
+                    <option value="TODAS">Todos los estados</option>
+                    <option value="PENDIENTE">Pendientes</option>
+                    <option value="APROBADA">Aprobadas</option>
+                    <option value="RECHAZADA">Rechazadas</option>
+                </select>
+                <div class="flex gap-2">
+                    <button class="btnReport with-filter" data-key="reservas_biblioteca" data-filter="reservasEstado" data-param="estado" data-format="xlsx">Excel</button>
+                    <button class="btnReport with-filter" data-key="reservas_biblioteca" data-filter="reservasEstado" data-param="estado" data-format="pdf">PDF</button>
+                </div>
+            </div>
+        </section>
+
+        <section class="border rounded-xl p-4">
             <h4 class="font-bold text-[#1b4785] mb-3">📂 Reportes de Publicaciones</h4>
 
             <div class="flex flex-col sm:flex-row sm:items-center gap-2">

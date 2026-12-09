@@ -19,6 +19,7 @@ $sidebarModules = [
     'estadisticas' => ['icon' => '📊',  'label' => 'Estadísticas',       'url' => BASE_URL . '/admin/estadisticas'],
     'mas-vistos'   => ['icon' => '👁️', 'label' => 'Más Vistos',         'url' => BASE_URL . '/admin/mas-vistos'],
     'reportes'     => ['icon' => '🧾',  'label' => 'Reportes',           'url' => BASE_URL . '/admin/reportes'],
+    'reservas'     => ['icon' => '📅', 'label' => 'Reservas Biblioteca', 'url' => BASE_URL . '/admin/reservas'],
 ];
 ?>
 <!DOCTYPE html>

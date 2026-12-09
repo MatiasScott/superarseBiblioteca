@@ -124,14 +124,13 @@
     };
 
     window.INICIO_DATA = {
-        libros: <?= json_encode($libros, JSON_UNESCAPED_UNICODE) ?>,
-        tesis: <?= json_encode($tesis, JSON_UNESCAPED_UNICODE) ?>,
-        publicaciones: <?= json_encode($publicaciones, JSON_UNESCAPED_UNICODE) ?>
+        libros: <?= json_encode($libros ?? [], JSON_UNESCAPED_UNICODE) ?>,
+        tesis: <?= json_encode($tesis ?? [], JSON_UNESCAPED_UNICODE) ?>,
+        publicaciones: <?= json_encode($publicaciones ?? [], JSON_UNESCAPED_UNICODE) ?>
     };
 </script>
 
 <script src="<?= BASE_URL ?>/js/inicio/index.js?v=1"></script>
-
 
 
 </body>
